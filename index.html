@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Baiterek — L&D Agent Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1E1A2E; --muted:#6B6480;
+    --purple:#6B46C1; --purple-deep:#4C2A85; --purple-soft:#EDE6FA;
+    --gold:#C8973F; --gold-soft:#E6C77E; --gold-wash:#FBF3E2;
+    --paper:#F6F3FB; --card:#FFFFFF; --line:#E7E1F2;
+    --green:#2E9E6B; --green-soft:#E3F4EC;
+    --amber:#C98A1E; --amber-soft:#FBEFD7;
+    --red:#CB5151; --red-soft:#FAE6E6;
+    --shadow:0 1px 2px rgba(30,26,46,.06), 0 8px 24px rgba(76,42,133,.07);
+    --display:'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+    --body:'Inter', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:var(--body);color:var(--ink);
+    background:radial-gradient(1200px 400px at 80% -120px,#efe7fb 0%,rgba(239,231,251,0) 70%),var(--paper);
+    min-height:100vh;-webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1320px;margin:0 auto;padding:0 22px 64px}
+
+  header.top{display:flex;align-items:center;gap:18px;padding:22px 22px 16px;max-width:1320px;margin:0 auto;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:13px;margin-right:auto}
+  .mark{width:42px;height:42px;flex:none}
+  .brand h1{font-family:var(--display);font-weight:700;font-size:24px;letter-spacing:-.5px;margin:0;line-height:1;color:var(--purple-deep)}
+  .brand .sub{font-size:12.5px;color:var(--muted);margin-top:3px;letter-spacing:.2px}
+  .kaz{font-style:italic;color:var(--gold)}
+  .roleswitch{display:flex;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
+  .roleswitch button{font-family:var(--body);font-size:12.5px;font-weight:600;border:0;background:transparent;color:var(--muted);padding:7px 13px;border-radius:999px;cursor:pointer;transition:.15s}
+  .roleswitch button.on{background:var(--purple);color:#fff}
+  .searchbar{position:relative}
+  .searchbar input{font-family:var(--body);font-size:13.5px;border:1px solid var(--line);background:#fff;border-radius:999px;padding:9px 16px 9px 36px;width:210px;color:var(--ink);box-shadow:var(--shadow)}
+  .searchbar input:focus{outline:2px solid var(--purple-soft);border-color:var(--purple)}
+  .searchbar svg{position:absolute;left:13px;top:50%;transform:translateY(-50%);opacity:.5}
+
+  .tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin:6px 0 18px}
+  .tile{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:14px 15px;box-shadow:var(--shadow);cursor:pointer;transition:.15s;position:relative;overflow:hidden}
+  .tile:hover{transform:translateY(-2px);border-color:var(--purple-soft)}
+  .tile.active{border-color:var(--purple);box-shadow:0 0 0 2px var(--purple-soft)}
+  .tile .num{font-family:var(--display);font-weight:700;font-size:27px;line-height:1;letter-spacing:-1px}
+  .tile .lab{font-size:11.5px;color:var(--muted);margin-top:6px;font-weight:500}
+  .tile .spark{position:absolute;right:12px;top:12px;font-size:16px;opacity:.85}
+  .tile.t-ready .num{color:var(--green)}
+  .tile.t-risk .num{color:var(--red)}
+  .tile.t-acad .num{color:var(--gold)}
+  .tile.t-decl .num{color:var(--amber)}
+
+  /* cohort signals banner */
+  .signals{display:flex;flex-direction:column;gap:9px;margin:0 0 16px}
+  .signal{display:flex;align-items:center;gap:13px;background:var(--amber-soft);border:1px solid #f0d9a8;border-radius:13px;padding:11px 15px}
+  .signal .si{font-size:18px}
+  .signal .stxt{font-size:13.5px;color:#7a5d1e;line-height:1.4}
+  .signal .stxt b{color:#6a4e15}
+  .signal .sbtn{margin-left:auto;font-family:var(--body);font-size:12.5px;font-weight:600;border:1px solid var(--gold);background:var(--gold);color:#fff;padding:7px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+  .signal .sbtn:hover{background:#b3852f}
+
+  .filterbar{display:flex;gap:8px;margin:0 0 16px;flex-wrap:wrap;align-items:center}
+  .fchip{font-size:12.5px;font-weight:600;border:1px solid var(--line);background:#fff;color:var(--muted);padding:6px 13px;border-radius:999px;cursor:pointer}
+  .fchip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .fchip.flag{background:var(--gold-wash);border-color:var(--gold-soft);color:#8a6a22}
+  .fchip.flag.on{background:var(--gold);color:#fff;border-color:var(--gold)}
+  .rolebanner{display:none;background:var(--gold-wash);border:1px solid var(--gold-soft);color:#8a6a22;font-size:12.5px;font-weight:500;border-radius:12px;padding:9px 15px;margin-bottom:16px}
+  .rolebanner.show{display:block}
+
+  .board{display:flex;gap:14px;overflow-x:auto;padding-bottom:12px;align-items:flex-start}
+  .col{flex:0 0 250px;min-width:250px;background:rgba(255,255,255,.55);border:1px solid var(--line);border-radius:18px;padding:12px 11px;transition:.15s}
+  .col.dragover{background:var(--purple-soft);border-color:var(--purple);border-style:dashed}
+  .col-head{display:flex;align-items:center;gap:8px;padding:4px 5px 12px}
+  .col-rank{font-family:var(--display);font-weight:700;font-size:12px;color:#fff;background:var(--purple);width:22px;height:22px;border-radius:7px;display:grid;place-items:center;flex:none}
+  .col.acad .col-rank{background:var(--gold)}
+  .col-title{font-family:var(--display);font-weight:600;font-size:13.5px;line-height:1.15;letter-spacing:-.2px}
+  .col-weeks{font-size:11px;color:var(--muted);margin-top:2px}
+  .col-count{margin-left:auto;font-size:12px;font-weight:600;color:var(--muted);background:#fff;border:1px solid var(--line);border-radius:999px;padding:2px 9px;align-self:flex-start}
+  .col-body{display:flex;flex-direction:column;gap:9px;min-height:24px}
+
+  .card-a{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--purple);border-radius:13px;padding:11px 12px;box-shadow:var(--shadow);cursor:pointer;transition:.12s}
+  .card-a:hover{transform:translateY(-2px);box-shadow:0 4px 18px rgba(76,42,133,.13)}
+  .card-a.s-ready{border-left-color:var(--green)}
+  .card-a.s-risk{border-left-color:var(--red)}
+  .card-a.s-ontrack{border-left-color:var(--purple)}
+  .card-a.dragging{opacity:.45;transform:rotate(1.5deg)}
+  .card-a.flagged{box-shadow:0 0 0 2px var(--gold-soft),var(--shadow)}
+  .ca-top{display:flex;align-items:center;gap:9px}
+  .avatar{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;font-family:var(--display);font-weight:600;font-size:12px;color:#fff}
+  .ca-name{font-weight:600;font-size:13.5px;line-height:1.1}
+  .ca-week{font-size:11px;color:var(--muted);margin-top:1px}
+  .ca-flag{margin-left:auto;font-size:13px}
+  .ca-metrics{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;align-items:center}
+  .chip{font-size:10.5px;font-weight:600;padding:3px 7px;border-radius:7px;display:flex;align-items:center;gap:3px}
+  .chip.qc{background:var(--purple-soft);color:var(--purple-deep)}
+  .chip.qc.low{background:var(--red-soft);color:var(--red)}
+  .chip.qc.high{background:var(--green-soft);color:var(--green)}
+  .chip.frt{background:#EEF4FB;color:#3A6EA5}
+  .chip.frt.slow{background:var(--amber-soft);color:var(--amber)}
+  .chip.cmp{background:#F1EEF8;color:var(--muted)}
+  .formbadge{font-size:10.5px;font-weight:700;padding:3px 7px;border-radius:7px;display:flex;align-items:center;gap:3px}
+  .formbadge.up{background:var(--green-soft);color:var(--green)}
+  .formbadge.down{background:var(--red-soft);color:var(--red)}
+  .formbadge.flat{background:#F1EEF8;color:var(--muted)}
+  .formbadge.vol{outline:1.5px dashed var(--amber)}
+  .progress{height:5px;background:#EFEBF7;border-radius:99px;margin-top:9px;overflow:hidden}
+  .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--purple),var(--gold-soft));border-radius:99px}
+
+  .scrim{position:fixed;inset:0;background:rgba(30,26,46,.42);backdrop-filter:blur(3px);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:34px 18px;overflow:auto}
+  .scrim.open{display:flex}
+  .modal{background:var(--card);border-radius:22px;max-width:860px;width:100%;box-shadow:0 30px 80px rgba(30,26,46,.4);overflow:hidden}
+  .m-head{padding:20px 24px;display:flex;gap:14px;align-items:flex-start;background:linear-gradient(180deg,#fff,#FBFAFE);border-bottom:1px solid var(--line)}
+  .m-head .avatar{width:48px;height:48px;border-radius:13px;font-size:17px}
+  .m-name{font-family:var(--display);font-weight:700;font-size:20px;letter-spacing:-.4px}
+  .m-meta{font-size:13px;color:var(--muted);margin-top:3px}
+  .m-close{margin-left:auto;border:0;background:#F1EEF8;width:34px;height:34px;border-radius:10px;font-size:17px;cursor:pointer;color:var(--muted)}
+  .m-close:hover{background:var(--purple-soft);color:var(--purple)}
+  .m-body{padding:20px 24px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .m-section h4{font-family:var(--display);font-size:12px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+  .gate{border-radius:14px;padding:14px;border:1px solid var(--line)}
+  .gate.ready{background:var(--green-soft);border-color:#BFE6CF}
+  .gate.ontrack{background:var(--purple-soft);border-color:#DECCF6}
+  .gate.risk{background:var(--red-soft);border-color:#F0CFCF}
+  .gate .g-status{font-family:var(--display);font-weight:700;font-size:15px;display:flex;align-items:center;gap:7px}
+  .gate .g-status.ready{color:var(--green)}.gate .g-status.ontrack{color:var(--purple-deep)}.gate .g-status.risk{color:var(--red)}
+  .gate .g-next{font-size:12.5px;color:var(--ink);margin-top:8px;line-height:1.45}
+  .checks{list-style:none;padding:0;margin:11px 0 0;font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+  .checks li{display:flex;align-items:center;gap:8px}
+  .checks .ok{color:var(--green)}.checks .no{color:var(--red)}
+
+  .formrow{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px 15px}
+  .formrow .big{font-family:var(--display);font-weight:700;font-size:22px;display:flex;align-items:center;gap:6px}
+  .formrow .big.up{color:var(--green)}.formrow .big.down{color:var(--red)}.formrow .big.flat{color:var(--muted)}
+  .formrow .fmeta{font-size:12.5px;color:var(--muted);line-height:1.4}
+  .formrow .fmeta b{color:var(--ink)}
+  .qcbars{display:flex;align-items:flex-end;gap:5px;height:50px;margin-top:14px}
+  .qcbars .b{flex:1;background:var(--purple-soft);border-radius:4px 4px 0 0;position:relative;min-height:4px}
+  .qcbars .b.low{background:var(--red-soft)}
+  .qcbars .b span{position:absolute;top:-15px;left:0;right:0;text-align:center;font-size:9.5px;color:var(--muted)}
+
+  .dim{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+  .dim .dl{font-size:12px;color:var(--ink);width:120px;flex:none}
+  .dim .dbar{flex:1;height:8px;background:#EFEBF7;border-radius:99px;overflow:hidden}
+  .dim .dbar > i{display:block;height:100%;border-radius:99px;background:var(--purple)}
+  .dim.weak .dbar > i{background:var(--amber)}
+  .dim.bad .dbar > i{background:var(--red)}
+  .dim .dv{font-size:11.5px;font-weight:600;color:var(--muted);width:26px;text-align:right}
+  .dim.weak .dv{color:var(--amber)}.dim.bad .dv{color:var(--red)}
+
+  .timeline{display:flex;flex-direction:column;gap:0}
+  .tl{display:flex;gap:11px;font-size:12.5px;position:relative;padding-bottom:13px}
+  .tl:not(:last-child)::before{content:"";position:absolute;left:8px;top:18px;bottom:0;width:2px;background:var(--line)}
+  .tl .dot{width:18px;height:18px;border-radius:50%;flex:none;border:2px solid var(--line);background:#fff;display:grid;place-items:center;font-size:9px;z-index:1}
+  .tl.done .dot{background:var(--green);border-color:var(--green);color:#fff}
+  .tl.now .dot{background:var(--gold);border-color:var(--gold);color:#fff}
+  .tl .tl-w{font-weight:600}.tl .tl-t{color:var(--muted);margin-top:1px}
+  .trainings{list-style:none;padding:0;margin:0;font-size:12.5px;display:flex;flex-direction:column;gap:7px}
+  .trainings li{display:flex;gap:8px;align-items:flex-start}
+  .trainings li::before{content:"•";color:var(--purple)}
+
+  .comments{display:flex;flex-direction:column;gap:9px}
+  .cmt{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .cmt .ch{display:flex;align-items:center;gap:7px;margin-bottom:4px}
+  .cmt .ca{font-size:12px;font-weight:600;color:var(--ink)}
+  .cmt .cr{font-size:10px;font-weight:600;background:var(--purple-soft);color:var(--purple-deep);padding:2px 7px;border-radius:99px}
+  .cmt .cr.qc{background:var(--gold-wash);color:#8a6a22}
+  .cmt .cd{font-size:10.5px;color:var(--muted);margin-left:auto}
+  .cmt .ct{font-size:12.5px;color:var(--ink);line-height:1.45}
+  .cmt-add{display:flex;gap:8px;margin-top:4px}
+  .cmt-add input{flex:1;font-family:var(--body);font-size:12.5px;border:1px solid var(--line);border-radius:10px;padding:9px 11px;color:var(--ink)}
+  .cmt-add input:focus{outline:2px solid var(--purple-soft);border-color:var(--purple)}
+  .cmt-add button{font-family:var(--body);font-weight:600;font-size:12.5px;border:1px solid var(--purple);background:var(--purple);color:#fff;border-radius:10px;padding:0 14px;cursor:pointer}
+  .cmt-locked{font-size:11.5px;color:var(--muted);font-style:italic}
+
+  .ai{grid-column:1/-1;background:linear-gradient(135deg,#FBF3E2,#F3ECFB);border:1px solid var(--gold-soft);border-radius:16px;padding:16px 18px}
+  .ai-head{display:flex;align-items:center;gap:9px;margin-bottom:9px}
+  .ai-head .badge{font-family:var(--display);font-weight:700;font-size:12px;color:var(--gold);letter-spacing:.4px;display:flex;align-items:center;gap:6px}
+  .ai-text{font-size:13px;line-height:1.55;color:var(--ink)}
+  .ai-btn{margin-left:auto;font-family:var(--body);font-size:12px;font-weight:600;border:1px solid var(--gold-soft);background:#fff;color:var(--gold);padding:6px 12px;border-radius:999px;cursor:pointer}
+  .ai-btn:hover{background:var(--gold-wash)}
+  .ai-btn:disabled{opacity:.6;cursor:wait}
+  .m-actions{grid-column:1/-1;display:flex;gap:10px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:18px}
+  .btn{font-family:var(--body);font-weight:600;font-size:13px;border-radius:11px;padding:10px 16px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .btn.primary{background:var(--purple);border-color:var(--purple);color:#fff}
+  .btn.primary:hover{background:var(--purple-deep)}
+  .btn.warn{background:var(--red-soft);border-color:#F0CFCF;color:var(--red)}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .note{font-size:11px;color:var(--muted);grid-column:1/-1;margin-top:-6px}
+
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:13px;font-weight:500;padding:12px 20px;border-radius:12px;box-shadow:0 12px 30px rgba(0,0,0,.25);opacity:0;pointer-events:none;transition:.25s;z-index:80;max-width:90vw}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  @media (max-width:980px){.tiles{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width:820px){.m-body{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+  :focus-visible{outline:2px solid var(--purple);outline-offset:2px}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+      <path d="M24 44V20" stroke="#C8973F" stroke-width="3" stroke-linecap="round"/>
+      <path d="M24 26C24 26 16 24 13 17C20 16 24 21 24 21" stroke="#6B46C1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M24 23C24 23 32 21 35 14C28 13 24 18 24 18" stroke="#6B46C1" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M24 20C24 20 20 11 24 4C28 11 24 20 24 20" stroke="#C8973F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="24" cy="44" r="2.4" fill="#6B46C1"/>
+    </svg>
+    <div>
+      <h1>Baiterek</h1>
+      <div class="sub">CX Academy · L&amp;D progression tracker · <span class="kaz">тамырдан аспанға</span></div>
+    </div>
+  </div>
+  <div class="searchbar">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="m20 20-3-3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <input id="search" type="text" placeholder="Find an agent…" autocomplete="off"/>
+  </div>
+  <div class="roleswitch" role="tablist" aria-label="View role">
+    <button id="role-editor" class="on" onclick="setRole('editor')">L&amp;D editor</button>
+    <button id="role-auditor" onclick="setRole('auditor')">QC auditor</button>
+    <button id="role-agent" onclick="setRole('agent')">Agent</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tiles" id="tiles"></div>
+  <div class="signals" id="signals"></div>
+  <div class="rolebanner" id="rolebanner"></div>
+  <div class="filterbar" id="filterbar"></div>
+  <div class="board" id="board"></div>
+</div>
+
+<div class="scrim" id="scrim" onclick="if(event.target===this)closeModal()">
+  <div class="modal" id="modal" role="dialog" aria-modal="true"></div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ Journey model ============ */
+const STAGES=[
+  {id:"onboarding",title:"Onboarding",weeks:"W1",rank:1,entry:1,track:"A"},
+  {id:"newbie",title:"Newbie Journey",weeks:"W2–W5",rank:2,entry:2,track:"A"},
+  {id:"junior",title:"Junior",weeks:"W6–W9",rank:3,entry:6,track:"A"},
+  {id:"accel",title:"Skill Acceleration",weeks:"W10–W18+",rank:4,entry:10,track:"A"},
+  {id:"academy",title:"CX Academy · Track B",weeks:"Entry–W6",rank:5,entry:0,track:"B",acad:true},
+  {id:"internship",title:"In-house Internship",weeks:"WX",rank:6,entry:99,track:"B",acad:true},
+  {id:"transition",title:"Career Transition",weeks:"WX+",rank:7,entry:100,track:"B",acad:true},
+];
+const stageById=Object.fromEntries(STAGES.map(s=>[s.id,s]));
+const WEEK_TRAININGS={
+  1:["4 days theory","NC practice","Mock-tickets practice","3 days mentoring"],
+  2:["CX Jedi: customer approach","Slack management training","QC Shadowing"],
+  3:["Refund flow in complex cases","Effective usage of Solidgate, Admin & Amplitude","QC Shadowing"],
+  4:["Empathy & proactivity in every reply","Typification training","QC RTM"],
+  5:["Technical anatomy: ticket breakdown","Duplicates handling in CC","QC RTM"],
+  6:["Resolving complex cases within bugs flow"],7:["Escalation management","DPO flow training"],
+  8:["Gray-zone decision-making","NapoleonCat training"],9:["What is your role in Zimran"],
+  10:["Complex WE cases (SA)","Technical anatomy (PP)"],11:["Customer approach (PP)"],
+  12:["Detecting customer intentions (SA)","Problem solving (PP)"],13:["Background check (PP)"],
+  14:["Effective usage of Solidgate, Admin & Amplitude (SA)","Technical handling (PP)"],
+  15:["Customer approach (PP)"],16:["Empathy & proactivity (SA)","Problem solving (PP)"],
+  17:["Background check (PP)"],18:["NapoleonCat training (SA)","Background check (PP) · evergreen"],
+};
+const TRACKB_TRAININGS={
+  academy:["Business metrics","Basic project management","Problem solving / critical thinking","Cross-functional immersion","Business simulation + evaluation"],
+  internship:["2–3 month placement","Mentorship","L&D support","Real stream deliverables"],
+  transition:["Internal career transition","or structured return to CX"],
+};
+// QC dimensions — rename these labels here if Zimran uses different ones
+const DIMS=[["ad","Attention to detail"],["bg","Background check"],["th","Technical handling"],["ca","Customer approach"],["ps","Problem solving"]];
+
+function trainingsFor(a){
+  if(["academy","internship","transition"].includes(a.stage)) return TRACKB_TRAININGS[a.stage];
+  return WEEK_TRAININGS[Math.min(a.week,18)]||[];
+}
+function weekLabel(a){
+  if(a.stage==="academy") return "Track B · W"+a.week;
+  if(a.stage==="internship") return "Internship";
+  if(a.stage==="transition") return "Transitioned";
+  return "Week "+a.week;
+}
+function nextWeekLabel(a){
+  if(a.stage==="transition") return "—";
+  if(a.stage==="internship") return "Career transition";
+  if(a.stage==="academy") return a.week>=6?"In-house internship":"Track B · W"+(a.week+1);
+  if(a.week>=18) return "Evergreen — recurring SA & PP";
+  const nw=a.week+1;
+  return "W"+nw+" · "+(WEEK_TRAININGS[Math.min(nw,18)]||[]).slice(0,2).join(", ");
+}
+
+/* ============ Thresholds & gate ============ */
+const QC_PASS=85, QC_RISK=75, FRT_TARGET=5, SPIKE_LINE=78;
+function gate(a){
+  const trainingsDone=a.completion>=100, qcOk=a.qc>=QC_PASS, testOk=a.monthly==="passed";
+  const atRisk=a.qc<QC_RISK||a.monthly==="failed";
+  let status = atRisk?"risk":(trainingsDone&&qcOk&&testOk?"ready":"ontrack");
+  return {status,trainingsDone,qcOk,testOk,atRisk};
+}
+/* ============ Form & stability (Faceit-inspired) ============ */
+function form(a){
+  const h=a.qcHist||[];
+  if(h.length<3) return {kind:"new",arrow:"·",trend:"New",stab:"—",sd:0,decl:false};
+  const delta=h[h.length-1]-h[0];
+  let kind,arrow,trend;
+  if(delta>=3){kind="up";arrow="▲";trend="Improving";}
+  else if(delta<=-3){kind="down";arrow="▼";trend="Declining";}
+  else {kind="flat";arrow="▬";trend="Steady";}
+  const mean=h.reduce((x,y)=>x+y,0)/h.length;
+  const sd=Math.sqrt(h.reduce((s,v)=>s+(v-mean)**2,0)/h.length);
+  const stab = sd<=2.5?"steady":(sd<=5?"wavy":"volatile");
+  return {kind,arrow,trend,stab,sd:Math.round(sd*10)/10,decl:kind==="down",vol:stab==="volatile"};
+}
+/* ============ Cohort spike detection (Trigger B) ============ */
+function detectSpikes(){
+  const out=[];
+  STAGES.forEach(s=>{
+    const list=AGENTS.filter(a=>a.stage===s.id&&a.qcDetail);
+    if(list.length<2) return;
+    DIMS.forEach(([k,label])=>{
+      const vals=list.map(a=>a.qcDetail[k]);
+      const avg=vals.reduce((x,y)=>x+y,0)/vals.length;
+      const affected=list.filter(a=>a.qcDetail[k]<SPIKE_LINE);
+      if(avg<SPIKE_LINE&&affected.length>=2)
+        out.push({stage:s.id,stageTitle:s.title,dim:k,label,avg:Math.round(avg),ids:affected.map(a=>a.id)});
+    });
+  });
+  return out;
+}
+
+/* ============ Synthetic cohort (confidential-safe) ============ */
+const PAL=["#6B46C1","#3A8DDE","#2E9E6B","#C8973F","#C2528E","#5B53C9","#1FA3A3","#D4793B"];
+function qd(base,ov={}){const d={ad:base,bg:base,th:base,ca:base,ps:base};return Object.assign(d,ov);}
+let AGENTS=[
+  {id:1,name:"Aizhan Serik",stage:"onboarding",week:1,qc:0,frt:null,completion:55,monthly:"pending",qcHist:[],qcDetail:null},
+  {id:2,name:"Dinmukhamed Toleu",stage:"onboarding",week:1,qc:0,frt:null,completion:90,monthly:"pending",qcHist:[],qcDetail:null},
+  {id:3,name:"Aigerim Kassym",stage:"newbie",week:2,qc:88,frt:3.6,completion:100,monthly:"passed",qcHist:[83,85,84,87,88],qcDetail:qd(88,{bg:74})},
+  {id:4,name:"Yerlan Abenov",stage:"newbie",week:3,qc:72,frt:6.4,completion:80,monthly:"pending",qcHist:[80,78,75,73,72],qcDetail:qd(74,{bg:68,ad:71})},
+  {id:5,name:"Madina Zhaksy",stage:"newbie",week:4,qc:91,frt:3.1,completion:100,monthly:"passed",qcHist:[86,88,90,90,91],qcDetail:qd(91,{bg:80})},
+  {id:6,name:"Timur Akhmet",stage:"newbie",week:5,qc:79,frt:7.2,completion:60,monthly:"failed",qcHist:[90,82,89,80,76],qcDetail:qd(80,{bg:66,th:72})},
+  {id:7,name:"Saltanat Omar",stage:"junior",week:6,qc:86,frt:4.2,completion:100,monthly:"passed",qcHist:[84,85,86,85,86],qcDetail:qd(86,{ps:79})},
+  {id:8,name:"Bekzat Nurlan",stage:"junior",week:7,qc:83,frt:5.5,completion:75,monthly:"pending",qcHist:[88,86,84,84,83],qcDetail:qd(83,{th:76})},
+  {id:9,name:"Zhanar Yelubay",stage:"junior",week:8,qc:90,frt:3.4,completion:100,monthly:"passed",qcHist:[85,87,88,89,90],qcDetail:qd(90,{ca:84})},
+  {id:10,name:"Olzhas Sapar",stage:"junior",week:9,qc:74,frt:6.1,completion:90,monthly:"pending",qcHist:[83,80,78,76,74],qcDetail:qd(76,{ad:70,ps:72})},
+  {id:11,name:"Kamila Rakhat",stage:"accel",week:11,qc:93,frt:2.9,completion:100,monthly:"passed",qcHist:[89,90,91,92,93],qcDetail:qd(93,{th:88})},
+  {id:12,name:"Ruslan Daulet",stage:"accel",week:13,qc:87,frt:4.0,completion:70,monthly:"passed",qcHist:[88,86,87,86,87],qcDetail:qd(87,{bg:81})},
+  {id:13,name:"Aliya Bekova",stage:"accel",week:16,qc:95,frt:2.6,completion:100,monthly:"passed",qcHist:[92,93,94,95,95],qcDetail:qd(95,{ps:90})},
+  {id:14,name:"Nurlan Aman",stage:"academy",week:3,qc:89,frt:3.3,completion:65,monthly:"passed",qcHist:[86,87,88,88,89],qcDetail:qd(89,{ca:84})},
+  {id:15,name:"Sabina Iskak",stage:"academy",week:5,qc:92,frt:3.0,completion:100,monthly:"passed",qcHist:[88,89,90,91,92],qcDetail:qd(92,{th:87})},
+  {id:16,name:"Arman Tursyn",stage:"internship",week:99,qc:94,frt:2.8,completion:50,monthly:"passed",qcHist:[90,91,92,93,94],qcDetail:qd(94,{})},
+  {id:17,name:"Dana Mukhtar",stage:"transition",week:100,qc:96,frt:2.5,completion:100,monthly:"passed",qcHist:[93,94,95,96,96],qcDetail:qd(96,{})},
+];
+AGENTS.forEach((a,i)=>{
+  a.color=PAL[i%PAL.length];
+  a.initials=a.name.split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase();
+  a.comments = a.comments||[];
+});
+// seed a couple of auditor comments for texture
+AGENTS[3].comments.push({author:"Aselle K.",role:"QC Auditor",text:"Strong on empathy, but rushes verification under load — background-check misses repeating.",date:"2d ago"});
+AGENTS[5].comments.push({author:"Daniyar T.",role:"Junior TL",text:"Form sliding the last two weeks. Sat with them on duplicate handling; needs a refresher.",date:"1d ago"});
+
+/* ============ State ============ */
+let role="editor", filter="all", query="", flaggedIds=[];
+
+/* ============ Counts ============ */
+function counts(){
+  let ready=0,risk=0,acad=0,decl=0;
+  AGENTS.forEach(a=>{const g=gate(a),f=form(a);
+    if(g.status==="ready")ready++; if(g.status==="risk")risk++;
+    if(stageById[a.stage].track==="B")acad++; if(f.decl)decl++;});
+  return {total:AGENTS.length,ready,risk,acad,trackA:AGENTS.length-acad,decl};
+}
+function renderTiles(){
+  const c=counts();
+  const tiles=[
+    {f:"all",num:c.total,lab:"Agents in journey",icon:"👥",cls:""},
+    {f:"trackA",num:c.trackA,lab:"On Track A (CX)",icon:"📈",cls:""},
+    {f:"academy",num:c.acad,lab:"In CX Academy · B",icon:"🌱",cls:"t-acad"},
+    {f:"ready",num:c.ready,lab:"Ready to advance",icon:"⬆️",cls:"t-ready"},
+    {f:"declining",num:c.decl,lab:"Declining form",icon:"📉",cls:"t-decl"},
+    {f:"risk",num:c.risk,lab:"At risk / PIP",icon:"⚠️",cls:"t-risk"},
+  ];
+  document.getElementById("tiles").innerHTML=tiles.map(t=>`
+    <div class="tile ${t.cls} ${filter===t.f?'active':''}" onclick="setFilter('${t.f}')">
+      <div class="spark">${t.icon}</div><div class="num">${t.num}</div><div class="lab">${t.lab}</div></div>`).join("");
+}
+function renderSignals(){
+  const el=document.getElementById("signals");
+  const spikes=detectSpikes();
+  if(!spikes.length){el.innerHTML="";return;}
+  el.innerHTML=spikes.map((sp,idx)=>`
+    <div class="signal">
+      <span class="si">⚠️</span>
+      <span class="stxt"><b>${sp.label}</b> mistakes spiking in the <b>${sp.stageTitle}</b> cohort — avg ${sp.avg}, ${sp.ids.length} agents below the line.</span>
+      <button class="sbtn" onclick="assignSpike(${idx})">Assign training to flagged</button>
+    </div>`).join("");
+  el._spikes=spikes;
+}
+
+/* ============ Filters / board ============ */
+function renderFilters(){
+  const opts=[["all","All"],["trackA","Track A"],["academy","Track B"],["ready","Ready"],["declining","Declining"],["risk","At risk"]];
+  let html=`<span style="font-size:12.5px;color:var(--muted);font-weight:600;margin-right:2px">Filter</span>`+
+    opts.map(([f,l])=>`<button class="fchip ${filter===f?'on':''}" onclick="setFilter('${f}')">${l}</button>`).join("");
+  if(filter==="flagged") html+=`<button class="fchip flag on" onclick="setFilter('all')">📌 Flagged for training ✕</button>`;
+  document.getElementById("filterbar").innerHTML=html;
+}
+function passesFilter(a){
+  const g=gate(a),f=form(a);
+  if(query&&!a.name.toLowerCase().includes(query)) return false;
+  if(filter==="all") return true;
+  if(filter==="trackA") return stageById[a.stage].track==="A";
+  if(filter==="academy") return stageById[a.stage].track==="B";
+  if(filter==="ready") return g.status==="ready";
+  if(filter==="risk") return g.status==="risk";
+  if(filter==="declining") return f.decl;
+  if(filter==="flagged") return flaggedIds.includes(a.id);
+  return true;
+}
+function renderBoard(){
+  document.getElementById("board").innerHTML=STAGES.map(s=>{
+    const list=AGENTS.filter(a=>a.stage===s.id&&passesFilter(a));
+    return `<div class="col ${s.acad?'acad':''}" data-stage="${s.id}"
+        ondragover="colOver(event)" ondragleave="colLeave(event)" ondrop="colDrop(event)">
+      <div class="col-head"><div class="col-rank">${s.rank}</div>
+        <div><div class="col-title">${s.title}</div><div class="col-weeks">${s.weeks}</div></div>
+        <div class="col-count">${list.length}</div></div>
+      <div class="col-body">${list.map(cardHTML).join("")||'<div style="font-size:11.5px;color:var(--muted);padding:6px 5px">No agents here</div>'}</div>
+    </div>`;}).join("");
+}
+function cardHTML(a){
+  const g=gate(a), f=form(a);
+  const qcCls=a.qc>=QC_PASS?"high":(a.qc<QC_RISK&&a.qc>0?"low":"");
+  const flag=g.status==="ready"?'<span class="ca-flag" title="Ready to advance">⬆️</span>'
+    :g.status==="risk"?'<span class="ca-flag" title="At risk">⚠️</span>':'';
+  const frtCls=a.frt!=null&&a.frt>FRT_TARGET?"slow":"";
+  const frtChip=a.frt!=null?`<span class="chip frt ${frtCls}">FRT ${a.frt}m</span>`:"";
+  const formChip=a.qc>0?`<span class="formbadge ${f.kind==='up'?'up':f.kind==='down'?'down':'flat'} ${f.vol?'vol':''}" title="${f.trend} · ${f.stab}">${f.arrow} ${f.stab}</span>`:"";
+  return `<div class="card-a s-${g.status} ${flaggedIds.includes(a.id)?'flagged':''}" draggable="${role==='editor'}"
+      ondragstart="cardDrag(event,${a.id})" ondragend="cardEnd(event)" onclick="openModal(${a.id})">
+    <div class="ca-top"><div class="avatar" style="background:${a.color}">${a.initials}</div>
+      <div><div class="ca-name">${a.name}</div><div class="ca-week">${weekLabel(a)}</div></div>${flag}</div>
+    <div class="ca-metrics">
+      ${a.qc>0?`<span class="chip qc ${qcCls}">QC ${a.qc}</span>`:`<span class="chip cmp">QC pending</span>`}
+      ${frtChip}${formChip}
+    </div>
+    <div class="progress"><i style="width:${a.completion}%"></i></div>
+  </div>`;
+}
+
+/* ============ Drag & drop ============ */
+let dragId=null;
+function cardDrag(e,id){if(role!=="editor"){e.preventDefault();return;}dragId=id;e.dataTransfer.effectAllowed="move";e.target.classList.add("dragging");}
+function cardEnd(e){e.target.classList.remove("dragging");}
+function colOver(e){if(dragId==null)return;e.preventDefault();e.currentTarget.classList.add("dragover");}
+function colLeave(e){e.currentTarget.classList.remove("dragover");}
+function colDrop(e){e.preventDefault();e.currentTarget.classList.remove("dragover");
+  if(dragId==null)return;const stage=e.currentTarget.dataset.stage;const a=AGENTS.find(x=>x.id===dragId);
+  if(a&&a.stage!==stage) moveToStage(a,stage); dragId=null;}
+function moveToStage(a,stage){a.stage=stage;a.week=stageById[stage].entry;a.completion=stage==="transition"?100:20;refresh();}
+
+function advanceWeek(id){
+  const a=AGENTS.find(x=>x.id===id); if(gate(a).status==="risk")return;
+  if(a.stage==="academy"){a.week>=6?moveToStage(a,"internship"):(a.week++,a.completion=25);}
+  else if(a.stage==="internship"){moveToStage(a,"transition");}
+  else if(a.stage!=="transition"){
+    a.week++;a.completion=20;
+    if(a.week>5&&a.stage==="newbie")a.stage="junior";
+    else if(a.week>9&&a.stage==="junior")a.stage="accel";
+    else if(a.week>1&&a.stage==="onboarding")a.stage="newbie";
+  }
+  refresh(); openModal(id);
+}
+function sendToPIP(id){const a=AGENTS.find(x=>x.id===id);
+  a.comments.unshift({author:"L&D",role:"L&D",text:"L&D PIP opened. Offender journey: targeted QC + mentorship, re-test in 2 weeks.",date:"now"});
+  a.monthly="pending"; refresh(); openModal(id); toast("PIP opened for "+a.name.split(" ")[0]);}
+
+function assignSpike(idx){
+  const sp=document.getElementById("signals")._spikes[idx]; if(!sp)return;
+  sp.ids.forEach(id=>{const a=AGENTS.find(x=>x.id===id);
+    a.comments.unshift({author:"L&D",role:"L&D",text:`Assigned “${sp.label}” training — ${sp.stageTitle} cohort spike remediation.`,date:"now"});});
+  flaggedIds=sp.ids.slice(); filter="flagged"; refresh();
+  toast(`Assigned ${sp.label} training to ${sp.ids.length} agents`);
+}
+function addComment(id){
+  const inp=document.getElementById("cmtInput"); const t=(inp.value||"").trim(); if(!t)return;
+  const a=AGENTS.find(x=>x.id===id);
+  a.comments.unshift({author: role==="auditor"?"You (QC)":"You (L&D)", role: role==="auditor"?"QC Auditor":"L&D", text:t, date:"now"});
+  refresh(); openModal(id);
+}
+
+/* ============ Modal ============ */
+function qcBars(a){
+  if(!a.qcHist.length) return '<div style="font-size:12px;color:var(--muted)">No QC scores yet — onboarding.</div>';
+  return `<div class="qcbars">${a.qcHist.map(v=>`<div class="b ${v<QC_RISK?'low':''}" style="height:${(v/100)*100}%"><span>${v}</span></div>`).join("")}</div>`;
+}
+function formBlock(a){
+  const f=form(a);
+  if(f.kind==="new") return '<div style="font-size:12.5px;color:var(--muted)">No trend yet — still onboarding.</div>';
+  const cls=f.kind==="up"?"up":f.kind==="down"?"down":"flat";
+  return `<div class="formrow">
+    <div class="big ${cls}">${f.arrow} ${f.trend}</div>
+    <div class="fmeta">Stability: <b>${f.stab}</b> (σ ${f.sd})<br>${f.decl?'Trending down — watch before the next test':'Trajectory healthy'}</div>
+  </div>${qcBars(a)}<div style="font-size:11px;color:var(--muted);margin-top:14px">Last ${a.qcHist.length} weekly QC scores · pass line ${QC_PASS}</div>`;
+}
+function qcDetailBlock(a){
+  if(!a.qcDetail) return '<div style="font-size:12.5px;color:var(--muted)">No QC detail yet — onboarding.</div>';
+  let min=Math.min(...DIMS.map(([k])=>a.qcDetail[k]));
+  return DIMS.map(([k,label])=>{
+    const v=a.qcDetail[k]; const cls=v<SPIKE_LINE?"bad":(v===min?"weak":"");
+    return `<div class="dim ${cls}"><div class="dl">${label}</div><div class="dbar"><i style="width:${v}%"></i></div><div class="dv">${v}</div></div>`;
+  }).join("");
+}
+function timelineHTML(a){
+  const reached=stageById[a.stage].rank;
+  return STAGES.map(s=>{
+    const cls=s.rank<reached?"done":(s.rank===reached?"now":"");
+    const mark=s.rank<reached?"✓":(s.rank===reached?"●":"");
+    return `<div class="tl ${cls}"><div class="dot">${mark}</div>
+      <div><div class="tl-w">${s.title} <span style="color:var(--muted);font-weight:500">${s.weeks}</span></div>
+      ${s.rank===reached?`<div class="tl-t">Currently here · ${weekLabel(a)}</div>`:""}</div></div>`;}).join("");
+}
+function commentsBlock(a){
+  if(role==="agent") return '<div class="cmt-locked">Comments are visible to L&D and QC auditors only.</div>';
+  const thread=a.comments.length?a.comments.map(c=>`
+    <div class="cmt"><div class="ch"><span class="ca">${c.author}</span>
+      <span class="cr ${c.role.includes('QC')||c.role.includes('TL')?'qc':''}">${c.role}</span>
+      <span class="cd">${c.date}</span></div><div class="ct">${c.text}</div></div>`).join("")
+    :'<div class="cmt-locked">No comments yet.</div>';
+  const canAdd=role==="editor"||role==="auditor";
+  const adder=canAdd?`<div class="cmt-add"><input id="cmtInput" placeholder="Add a comment…" onkeydown="if(event.key==='Enter')addComment(${a.id})"/><button onclick="addComment(${a.id})">Add</button></div>`:"";
+  return `<div class="comments">${thread}${adder}</div>`;
+}
+function localAI(a){
+  const g=gate(a), f=form(a), n=a.name.split(" ")[0];
+  const weak = a.qcDetail?DIMS.find(([k])=>a.qcDetail[k]===Math.min(...DIMS.map(([kk])=>a.qcDetail[kk])))[1].toLowerCase():null;
+  if(g.status==="risk"){
+    const why=a.monthly==="failed"?"the monthly test was not passed":`QC sits at ${a.qc}, below the ${QC_RISK} risk line`;
+    return `${n} needs intervention before progressing: ${why}${weak?`, with the weakest dimension being ${weak}`:""}. Open an L&D PIP on the Offender journey — pair targeted ${weak||"QC"} review with mentorship, then re-test in two weeks. Hold advancement until QC recovers above ${QC_PASS}.`;
+  }
+  if(g.status==="ready"){
+    const caution=f.decl?` One caution: form is trending ${f.arrow.toLowerCase()==="▼"?"down":"flat"} — keep an eye on it after advancing.`:"";
+    return `${n} has cleared every gate for ${weekLabel(a)}: trainings complete, QC ${a.qc} above ${QC_PASS}, monthly test passed. Safe to advance. Next: ${nextWeekLabel(a)}.${caution}`;
+  }
+  const missing=[];
+  if(!g.trainingsDone) missing.push(`finish this week's trainings (${a.completion}% done)`);
+  if(!g.qcOk) missing.push(`lift QC from ${a.qc} to ${QC_PASS}`);
+  if(!g.testOk) missing.push("clear the monthly test");
+  const formNote=f.decl?` Form is sliding (${f.arrow}), so coach now before it becomes a failed month${weak?`; ${weak} is the weakest spot`:""}.`:(weak?` Weakest dimension: ${weak}.`:"");
+  return `${n} is on track at ${weekLabel(a)} but not ready to advance — still needs to ${missing.join(", and ")}.${formNote}`;
+}
+function openModal(id){
+  const a=AGENTS.find(x=>x.id===id); const g=gate(a);
+  const statusText={ready:"Ready to advance",ontrack:"On track",risk:"At risk — review"}[g.status];
+  const statusIcon={ready:"⬆️",ontrack:"🟣",risk:"⚠️"}[g.status];
+  document.getElementById("modal").innerHTML=`
+    <div class="m-head"><div class="avatar" style="background:${a.color}">${a.initials}</div>
+      <div><div class="m-name">${a.name}</div>
+        <div class="m-meta">${stageById[a.stage].title} · ${weekLabel(a)} · Track ${stageById[a.stage].track}${a.frt!=null?` · FRT ${a.frt}m`:""}</div></div>
+      <button class="m-close" onclick="closeModal()" aria-label="Close">✕</button></div>
+    <div class="m-body">
+      <div class="m-section"><h4>Advancement gate</h4>
+        <div class="gate ${g.status}"><div class="g-status ${g.status}">${statusIcon} ${statusText}</div>
+          <div class="g-next"><strong>Next:</strong> ${nextWeekLabel(a)}</div>
+          <ul class="checks">
+            <li class="${g.trainingsDone?'ok':'no'}">${g.trainingsDone?'✓':'✕'} Week trainings complete (${a.completion}%)</li>
+            <li class="${g.qcOk?'ok':'no'}">${g.qcOk?'✓':'✕'} QC ≥ ${QC_PASS} ${a.qc?`(now ${a.qc})`:'(pending)'}</li>
+            <li class="${g.testOk?'ok':'no'}">${g.testOk?'✓':'✕'} Monthly test passed</li>
+          </ul></div></div>
+      <div class="m-section"><h4>Form &amp; stability</h4>${formBlock(a)}</div>
+      <div class="m-section"><h4>QC detail — where the gaps are</h4>${qcDetailBlock(a)}</div>
+      <div class="m-section"><h4>Journey</h4><div class="timeline">${timelineHTML(a)}</div></div>
+      <div class="m-section"><h4>This stage’s trainings</h4><ul class="trainings">${trainingsFor(a).map(t=>`<li>${t}</li>`).join("")}</ul></div>
+      <div class="m-section"><h4>Auditor &amp; JTL comments</h4>${commentsBlock(a)}</div>
+      <div class="ai">
+        <div class="ai-head"><span class="badge">✨ Baiterek AI · coaching</span>
+          <button class="ai-btn" id="aibtn" onclick="askClaude(${a.id})">Ask Claude (live)</button></div>
+        <div class="ai-text" id="aitext">${localAI(a)}</div></div>
+      <div class="m-actions">
+        ${role==="editor"?`<button class="btn primary" onclick="advanceWeek(${a.id})" ${g.status==="risk"?"disabled":""}>Advance to next week</button>
+          <button class="btn warn" onclick="sendToPIP(${a.id})">Open L&D PIP</button>`
+        :role==="auditor"?`<span style="font-size:12.5px;color:var(--muted)">QC auditor — you can add comments; L&D moves agents between stages.</span>`
+        :`<span style="font-size:12.5px;color:var(--muted)">Agent view — progression is managed by your L&D mentor.</span>`}
+      </div>
+      ${role==="editor"&&g.status==="risk"?`<div class="note">Advancement is blocked until QC recovers — the gate enforces the L&D rule automatically.</div>`:""}
+    </div>`;
+  document.getElementById("scrim").classList.add("open");
+}
+function closeModal(){document.getElementById("scrim").classList.remove("open");}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
+
+/* ============ Live Claude (graceful fallback) ============ */
+async function askClaude(id){
+  const a=AGENTS.find(x=>x.id===id),f=form(a);
+  const btn=document.getElementById("aibtn"),out=document.getElementById("aitext");
+  btn.disabled=true; btn.textContent="Thinking…";
+  const detail=a.qcDetail?DIMS.map(([k,l])=>`${l} ${a.qcDetail[k]}`).join(", "):"n/a";
+  const prompt=`You are Baiterek AI, an L&D coach for Zimran CX agents. Agent: ${a.name}. Stage: ${stageById[a.stage].title} (${weekLabel(a)}). QC ${a.qc||"pending"}/100 (pass 85). FRT ${a.frt||"n/a"} min. Form: ${f.trend}, ${f.stab}. QC detail: ${detail}. Completion ${a.completion}%. Monthly test: ${a.monthly}. Next step: ${nextWeekLabel(a)}. In 2-3 sentences give the L&D specialist a concrete coaching recommendation, name the weakest dimension, and say whether to advance, hold, or open a PIP. Be specific and warm.`;
+  try{
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({model:"claude-sonnet-4-6",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
+    const d=await r.json();
+    const txt=(d.content||[]).filter(b=>b.type==="text").map(b=>b.text).join("\n").trim();
+    out.textContent=txt||localAI(a); btn.textContent="Live ✓";
+  }catch(err){out.textContent=localAI(a); btn.textContent="Built-in logic";}
+  btn.disabled=false;
+}
+
+/* ============ Controls ============ */
+function setRole(r){
+  role=r;
+  ["editor","auditor","agent"].forEach(x=>document.getElementById("role-"+x).classList.toggle("on",x===r));
+  const b=document.getElementById("rolebanner");
+  if(r==="agent"){b.textContent="Agent view — read-only. Drag is disabled and L&D / QC comments are hidden.";b.classList.add("show");}
+  else if(r==="auditor"){b.textContent="QC auditor view — you can add commentary on any agent; moving agents between stages is L&D-only.";b.classList.add("show");}
+  else b.classList.remove("show");
+  refresh();
+}
+function setFilter(f){filter=(filter===f&&f!=="all")?"all":f; if(f!=="flagged"&&filter!=="flagged")flaggedIds=flaggedIds; refresh();}
+document.getElementById("search").addEventListener("input",e=>{query=e.target.value.toLowerCase().trim();renderBoard();});
+
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2600);}
+
+/* ============ Refresh ============ */
+function refresh(){renderTiles();renderSignals();renderFilters();renderBoard();}
+refresh();
+</script>
+</body>
+</html>
